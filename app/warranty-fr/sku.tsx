@@ -226,6 +226,7 @@ const model = [
   { model: "HE22130A155A0004AP" },
   { model: "HE21124A140A0004AP" },
   { model: "P15-24REFN1" },
+  { model: "P30-24HFN1" },
   { model: "PAC-24B-HWDN1" },
   { model: "GWH09ATCXB-D6DNA1C/I(WIFI)" },
   { model: "GWH12ATCXB-D6DNA1A/I(WIFI)" },
