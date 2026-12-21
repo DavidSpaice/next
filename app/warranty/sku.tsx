@@ -376,6 +376,8 @@ const model = [
   { model: "GWH12AFCXD-D3DNA1A/I"},
   { model: "GTH12CAD3DNA1AI "},
   { model: "GWH12AUCXD-D6DNA2D/I"},
+  { model: "COT-30CNR1-14"},
+  { model: "CC2.5-15.7-V"},
 ];
 
 export default model;
