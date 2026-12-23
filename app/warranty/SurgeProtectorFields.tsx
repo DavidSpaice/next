@@ -104,6 +104,11 @@ export default function SurgeProtectorFields({
           required
           error={Boolean(error)}
           helperText={error || " "}
+          InputLabelProps={{
+            sx: {
+              maxWidth: "calc(100% - 24px)",
+            },
+          }}
           sx={{ mt: 1, width: "100%", maxWidth: 420 }}
         />
       )}

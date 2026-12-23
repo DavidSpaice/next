@@ -619,6 +619,7 @@ export default function WarrantyTableFlattened() {
                         select
                         size="small"
                         name="surgeProtectorInstalled"
+                        sx={{ minWidth: 90 }}
                         value={
                           editData.surgeProtectorInstalled ? "true" : "false"
                         }
@@ -640,6 +641,7 @@ export default function WarrantyTableFlattened() {
                       <TextField
                         size="small"
                         name="surgeProtectorSerialNumber"
+                        sx={{ minWidth: 160 }}
                         value={editData.surgeProtectorSerialNumber ?? ""}
                         onChange={handleEditChange}
                         disabled={!editData.surgeProtectorInstalled}
@@ -656,6 +658,7 @@ export default function WarrantyTableFlattened() {
                         select
                         size="small"
                         name="partsWarrantyYears"
+                        sx={{ minWidth: 110 }}
                         value={String(
                           getPartsWarrantyYears(
                             editData.surgeProtectorInstalled,

@@ -34,7 +34,7 @@ export const surgeProtectorCopy = {
     no: "Non",
     helper:
       "L'installation d'un protecteur de surtension enregistré prolonge la garantie des pièces à 12 ans (contre 10 ans sans protecteur).",
-    serialLabel: "Numéro de série du protecteur de surtension",
+    serialLabel: "N° de série du protecteur",
     required: "Le numéro de série du protecteur de surtension est requis.",
     invalid: "Numéro de série invalide ou déjà enregistré.",
     serverError: "Erreur du serveur",

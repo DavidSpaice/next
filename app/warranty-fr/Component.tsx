@@ -639,16 +639,19 @@ const WarrantyForm = () => {
         return;
       }
     } else if (currentStep === 4) {
+      let canContinue = true;
       if (formData.items.length === 0) {
         setStepFourError(true);
-        // console.log(errors);
-        return;
+        canContinue = false;
       }
       if (formData.surgeProtectorInstalled) {
         const isSurgeSerialValid = await validateSurgeProtectorSerialNumber();
         if (!isSurgeSerialValid) {
-          return;
+          canContinue = false;
         }
+      }
+      if (!canContinue) {
+        return;
       }
     }
 
