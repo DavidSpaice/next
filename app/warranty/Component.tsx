@@ -35,6 +35,14 @@ import dayjs, { Dayjs } from "dayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { NewItem, FormData, CustomError } from "@/types";
 import { debounce } from "lodash";
+import SurgeProtectorFields from "./SurgeProtectorFields";
+import {
+  buildWarrantyRegisterPayload,
+  checkRegisteredSerialNumber,
+  getPartsWarrantyYears,
+  serialCheckMessage,
+  surgeProtectorCopy,
+} from "./surgeProtector";
 
 const WarrantyForm = () => {
   const [dealerData, setDealerData] = useState<
@@ -70,6 +78,7 @@ const WarrantyForm = () => {
     location: "",
     model: "",
     serialNumber: "",
+    surgeProtectorSerialNumber: "",
   });
   const [isDisabled, setIsDisabled] = useState(false);
   const emailValidate = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
@@ -117,6 +126,8 @@ const WarrantyForm = () => {
     location: "",
     items: [],
     agreedToTerms: false,
+    surgeProtectorInstalled: false,
+    surgeProtectorSerialNumber: "",
   });
 
   useEffect(() => {
@@ -248,6 +259,82 @@ const WarrantyForm = () => {
 
   const adaptedSerialNumberOnChange = (e: ChangeEvent<HTMLInputElement>) => {
     SerialNumberOnChange(e, e.target.value, "input");
+  };
+
+  const validateSurgeProtectorSerialNumber = async (
+    serialNumber = formData.surgeProtectorSerialNumber ?? ""
+  ) => {
+    const copy = surgeProtectorCopy.en;
+    const trimmedSerial = serialNumber.trim();
+
+    if (!trimmedSerial) {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        surgeProtectorSerialNumber: copy.required,
+      }));
+      return false;
+    }
+
+    const duplicateOnRegistration = formData.items.some(
+      (item) => item.serialNumber.toLowerCase() === trimmedSerial.toLowerCase()
+    );
+    if (duplicateOnRegistration) {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        surgeProtectorSerialNumber: copy.duplicate,
+      }));
+      return false;
+    }
+
+    const result = await checkRegisteredSerialNumber(trimmedSerial);
+    const message = serialCheckMessage(result, "en");
+    setErrors((prevErrors) => ({
+      ...prevErrors,
+      surgeProtectorSerialNumber: message,
+    }));
+    return result === "valid";
+  };
+
+  const debouncedSurgeProtectorSerialOnChange = useMemo(
+    () =>
+      debounce((value: string) => {
+        if (value.trim() !== "") {
+          validateSurgeProtectorSerialNumber(value);
+        }
+      }, 500),
+    // Recreate when registered items change so duplicate checks stay current.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [formData.items]
+  );
+
+  const handleSurgeProtectorInstalledChange = (installed: boolean) => {
+    setFormData((prevData) => ({
+      ...prevData,
+      surgeProtectorInstalled: installed,
+      surgeProtectorSerialNumber: installed
+        ? prevData.surgeProtectorSerialNumber ?? ""
+        : "",
+    }));
+    setErrors((prevErrors) => ({
+      ...prevErrors,
+      surgeProtectorSerialNumber: "",
+    }));
+    setStepFourError(false);
+  };
+
+  const handleSurgeProtectorSerialNumberChange = (value: string) => {
+    setFormData((prevData) => ({
+      ...prevData,
+      surgeProtectorSerialNumber: value,
+    }));
+    if (value.trim() === "") {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        surgeProtectorSerialNumber: "",
+      }));
+    }
+    debouncedSurgeProtectorSerialOnChange(value);
+    setStepFourError(false);
   };
 
   const validateType = (fieldValues: Partial<FormData> = formData) => {
@@ -493,7 +580,17 @@ const WarrantyForm = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (formData.surgeProtectorInstalled) {
+      const isSurgeSerialValid = await validateSurgeProtectorSerialNumber();
+      if (!isSurgeSerialValid) {
+        router.push("/warranty?step=4");
+        return;
+      }
+    }
+
     setLoading(true);
+    const payload = buildWarrantyRegisterPayload(formData);
     await fetch(
       `https://airtek-warranty.onrender.com/warranties/warranty-register`,
       {
@@ -501,7 +598,7 @@ const WarrantyForm = () => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       }
     )
       .then(function (response) {
@@ -523,7 +620,7 @@ const WarrantyForm = () => {
       });
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     const currentStep = Number(searchParams.get("step")) || 1;
 
     if (currentStep === 2 && formData.installType.length === 0) {
@@ -536,10 +633,21 @@ const WarrantyForm = () => {
       if (!isFormValid) {
         return;
       }
-    } else if (currentStep === 4 && formData.items.length === 0) {
-      setStepFourError(true);
-      // console.log(errors);
-      return;
+    } else if (currentStep === 4) {
+      let canContinue = true;
+      if (formData.items.length === 0) {
+        setStepFourError(true);
+        canContinue = false;
+      }
+      if (formData.surgeProtectorInstalled) {
+        const isSurgeSerialValid = await validateSurgeProtectorSerialNumber();
+        if (!isSurgeSerialValid) {
+          canContinue = false;
+        }
+      }
+      if (!canContinue) {
+        return;
+      }
     }
 
     // console.log(errors);
@@ -1096,6 +1204,15 @@ const WarrantyForm = () => {
                 </Grid>
               </Grid>
 
+              <SurgeProtectorFields
+                language="en"
+                installed={Boolean(formData.surgeProtectorInstalled)}
+                serialNumber={formData.surgeProtectorSerialNumber ?? ""}
+                error={errors.surgeProtectorSerialNumber}
+                onInstalledChange={handleSurgeProtectorInstalledChange}
+                onSerialNumberChange={handleSurgeProtectorSerialNumberChange}
+              />
+
               <br />
               <Grid item xs={12} md={12}>
                 <div className="w-full flex flex-row justify-center items-center">
@@ -1137,8 +1254,25 @@ const WarrantyForm = () => {
               <div className="list">
                 <ul>
                   <li>
-                    A warranty period of ten (10) years on the compressor and
-                    all parts to the original registered owner.
+                    {surgeProtectorCopy.en.partsWarrantyTerm(
+                      getPartsWarrantyYears(formData.surgeProtectorInstalled)
+                    )}
+                  </li>
+                  <li>
+                    {surgeProtectorCopy.en.installedSummary}:{" "}
+                    {surgeProtectorCopy.en.yesNo(
+                      Boolean(formData.surgeProtectorInstalled)
+                    )}
+                    {formData.surgeProtectorInstalled
+                      ? ` (${surgeProtectorCopy.en.serialSummary}: ${
+                          formData.surgeProtectorSerialNumber ?? ""
+                        })`
+                      : ""}
+                    . {surgeProtectorCopy.en.partsWarranty}:{" "}
+                    {surgeProtectorCopy.en.yearsLabel(
+                      getPartsWarrantyYears(formData.surgeProtectorInstalled)
+                    )}
+                    .
                   </li>
                   <li>
                     A warranty period of five (5) years on the compressor & all

@@ -51,6 +51,8 @@ export interface FormData extends ComType {
   items: NewItem[];
   agreedToTerms: boolean;
   location: string;
+  surgeProtectorInstalled?: boolean;
+  surgeProtectorSerialNumber?: string;
 }
 
 export interface WarrantyType extends ComType {
@@ -58,6 +60,9 @@ export interface WarrantyType extends ComType {
   extension?: string;
   items: NewItem[];
   agreedToTerms: boolean;
+  surgeProtectorInstalled?: boolean;
+  surgeProtectorSerialNumber?: string;
+  partsWarrantyYears?: number;
 }
 
 export interface comDataType {
@@ -99,6 +104,7 @@ export interface CustomError extends ComType {
   model: string;
   serialNumber: string;
   location: string;
+  surgeProtectorSerialNumber?: string;
 }
 
 export interface errorType {
@@ -181,6 +187,9 @@ export interface FlattenedWarrantyRow {
   model?: string;
   serialNumber?: string;
   installationDate?: string | null; // storing as string or null, not Dayjs
+  surgeProtectorInstalled?: boolean;
+  surgeProtectorSerialNumber?: string;
+  partsWarrantyYears?: number;
 }
 /**
  * A single "flat" row combining top-level Warranty fields
@@ -208,4 +217,7 @@ export interface FlattenedWarrantyRow {
   model?: string;
   serialNumber?: string;
   installationDate?: string | null; // storing as string or null, not Dayjs
+  surgeProtectorInstalled?: boolean;
+  surgeProtectorSerialNumber?: string;
+  partsWarrantyYears?: number;
 }

@@ -20,10 +20,12 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  MenuItem,
 } from "@mui/material";
 import dayjs from "dayjs";
 import { WarrantyType, FlattenedWarrantyRow } from "@/types";
 import { flattenWarranties } from "./flattenWarranties";
+import { getPartsWarrantyYears } from "@/app/warranty/surgeProtector";
 
 export default function WarrantyTableFlattened() {
   const [warranties, setWarranties] = useState<WarrantyType[]>([]);
@@ -159,18 +161,49 @@ export default function WarrantyTableFlattened() {
     const { name, value } = e.target;
     setEditData((prev) => ({ ...prev, [name]: value }));
   }
+  function handleSurgeProtectorInstalledChange(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const installed = e.target.value === "true";
+    setEditData((prev) => ({
+      ...prev,
+      surgeProtectorInstalled: installed,
+      surgeProtectorSerialNumber: installed
+        ? prev.surgeProtectorSerialNumber ?? ""
+        : "",
+      partsWarrantyYears: installed ? 12 : 10,
+    }));
+  }
+  function handlePartsWarrantyYearsChange(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const years = Number(e.target.value) === 12 ? 12 : 10;
+    setEditData((prev) => ({ ...prev, partsWarrantyYears: years }));
+  }
   function confirmSave() {
     setConfirmSaveOpen(true);
   }
   async function handleSaveConfirmed() {
     if (!editingKey) return;
     try {
+      const surgeProtectorInstalled = Boolean(editData.surgeProtectorInstalled);
+      const payload = {
+        ...editData,
+        surgeProtectorInstalled,
+        surgeProtectorSerialNumber: surgeProtectorInstalled
+          ? (editData.surgeProtectorSerialNumber ?? "").trim()
+          : "",
+        partsWarrantyYears: getPartsWarrantyYears(
+          surgeProtectorInstalled,
+          editData.partsWarrantyYears
+        ),
+      };
       const res = await fetch(
         `https://airtek-warranty.onrender.com/warranties/modify-warranty/${editingKey}`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(editData),
+          body: JSON.stringify(payload),
         }
       );
       if (!res.ok) throw new Error("Update failed");
@@ -303,6 +336,15 @@ export default function WarrantyTableFlattened() {
               </TableCell>
               <TableCell sx={{ color: "#111111", fontWeight: "bold" }}>
                 Install Date
+              </TableCell>
+              <TableCell sx={{ color: "#111111", fontWeight: "bold" }}>
+                Surge Protector
+              </TableCell>
+              <TableCell sx={{ color: "#111111", fontWeight: "bold" }}>
+                Surge Serial
+              </TableCell>
+              <TableCell sx={{ color: "#111111", fontWeight: "bold" }}>
+                Parts Warranty
               </TableCell>
               <TableCell sx={{ color: "#111111", fontWeight: "bold" }}>
                 Actions
@@ -570,6 +612,72 @@ export default function WarrantyTableFlattened() {
                     )}
                   </TableCell>
 
+                  {/* surgeProtectorInstalled */}
+                  <TableCell>
+                    {isEditing ? (
+                      <TextField
+                        select
+                        size="small"
+                        name="surgeProtectorInstalled"
+                        sx={{ minWidth: 90 }}
+                        value={
+                          editData.surgeProtectorInstalled ? "true" : "false"
+                        }
+                        onChange={handleSurgeProtectorInstalledChange}
+                      >
+                        <MenuItem value="true">Yes</MenuItem>
+                        <MenuItem value="false">No</MenuItem>
+                      </TextField>
+                    ) : row.surgeProtectorInstalled ? (
+                      "Yes"
+                    ) : (
+                      "No"
+                    )}
+                  </TableCell>
+
+                  {/* surgeProtectorSerialNumber */}
+                  <TableCell>
+                    {isEditing ? (
+                      <TextField
+                        size="small"
+                        name="surgeProtectorSerialNumber"
+                        sx={{ minWidth: 160 }}
+                        value={editData.surgeProtectorSerialNumber ?? ""}
+                        onChange={handleEditChange}
+                        disabled={!editData.surgeProtectorInstalled}
+                      />
+                    ) : (
+                      row.surgeProtectorSerialNumber || "—"
+                    )}
+                  </TableCell>
+
+                  {/* partsWarrantyYears */}
+                  <TableCell>
+                    {isEditing ? (
+                      <TextField
+                        select
+                        size="small"
+                        name="partsWarrantyYears"
+                        sx={{ minWidth: 110 }}
+                        value={String(
+                          getPartsWarrantyYears(
+                            editData.surgeProtectorInstalled,
+                            editData.partsWarrantyYears
+                          )
+                        )}
+                        onChange={handlePartsWarrantyYearsChange}
+                      >
+                        <MenuItem value="10">10 years</MenuItem>
+                        <MenuItem value="12">12 years</MenuItem>
+                      </TextField>
+                    ) : (
+                      `${getPartsWarrantyYears(
+                        row.surgeProtectorInstalled,
+                        row.partsWarrantyYears
+                      )} years`
+                    )}
+                  </TableCell>
+
                   {/* Actions */}
                   <TableCell>
                     {isEditing ? (
@@ -588,17 +696,18 @@ export default function WarrantyTableFlattened() {
                       </>
                     ) : (
                       <>
-                        {/*  <Button
+                        <Button
                           color="primary"
                           variant="contained"
                           style={{
                             backgroundColor: "rgb(37, 48, 110)",
                             color: "white",
                           }}
+                          sx={{ mr: 1 }}
                           onClick={() => startEditing(row)}
                         >
                           Edit
-                        </Button> */}
+                        </Button>
                         <Button
                           color="secondary"
                           variant="outlined"
@@ -617,7 +726,7 @@ export default function WarrantyTableFlattened() {
 
             {isSearching && flattenedRows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={19} align="center">
+                <TableCell colSpan={22} align="center">
                   No warranty found.
                 </TableCell>
               </TableRow>
