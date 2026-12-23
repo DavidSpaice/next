@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import { WarrantyType, FlattenedWarrantyRow } from "@/types";
+import { getPartsWarrantyYears } from "@/app/warranty/surgeProtector";
 
 export function flattenWarranties(
   warranties: WarrantyType[]
@@ -25,6 +26,12 @@ export function flattenWarranties(
           dealerEmail: w.dealerEmail,
           dealerPhone: w.dealerPhone,
           dealerAddress: w.dealerAddress,
+          surgeProtectorInstalled: Boolean(w.surgeProtectorInstalled),
+          surgeProtectorSerialNumber: w.surgeProtectorSerialNumber ?? "",
+          partsWarrantyYears: getPartsWarrantyYears(
+            w.surgeProtectorInstalled,
+            w.partsWarrantyYears
+          ),
 
           // item fields empty
           model: "",
@@ -66,6 +73,12 @@ export function flattenWarranties(
         dealerEmail: w.dealerEmail,
         dealerPhone: w.dealerPhone,
         dealerAddress: w.dealerAddress,
+        surgeProtectorInstalled: Boolean(w.surgeProtectorInstalled),
+        surgeProtectorSerialNumber: w.surgeProtectorSerialNumber ?? "",
+        partsWarrantyYears: getPartsWarrantyYears(
+          w.surgeProtectorInstalled,
+          w.partsWarrantyYears
+        ),
 
         // Flattened item fields
         model: item.model,

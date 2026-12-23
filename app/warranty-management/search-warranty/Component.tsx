@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { NewItem, WarrantyType } from "@/types";
+import { getPartsWarrantyYears } from "@/app/warranty/surgeProtector";
 
 function MidDesk() {
 
@@ -84,6 +85,12 @@ function MidDesk() {
                     <p>  <span className='text-lg font-semibold'>Owner Phone: </span>{warrantyData.phone}</p>
 
                     <p>  <span className='text-lg font-semibold'>Owner Email: </span>{warrantyData.email}</p>
+                    <br />
+                    <p><span className='text-lg font-semibold'>Surge Protector Installed: </span>{warrantyData.surgeProtectorInstalled ? "Yes" : "No"}</p>
+                    {warrantyData.surgeProtectorInstalled && (
+                      <p><span className='text-lg font-semibold'>Surge Protector Serial Number: </span>{warrantyData.surgeProtectorSerialNumber || "N/A"}</p>
+                    )}
+                    <p><span className='text-lg font-semibold'>Parts Warranty: </span>{getPartsWarrantyYears(warrantyData.surgeProtectorInstalled, warrantyData.partsWarrantyYears)} years</p>
                     <br />
                     <span className='text-lg font-semibold'>Dealer Information: </span>
                     <p>{warrantyData.dealerName}</p>
